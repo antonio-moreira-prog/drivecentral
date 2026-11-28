@@ -36,12 +36,23 @@ Na primeira vez, o navegador mostra **Configuração inicial**: informe nome, e-
 3. Escolha a conta e clique em **Permitir**. Mesmo que você já esteja logado no navegador, o Google sempre pede a sua autorização.
 4. Volte ao Drive Central: a conta aparece com o espaço disponível.
 
-Permissão pedida: **somente os arquivos criados pelo Drive Central** (`drive.file`). Fotos, documentos e outros arquivos que você já tem no Google Drive continuam invisíveis para o aplicativo.
+Permissões pedidas:
+- **Arquivos criados pelo Drive Central** (`drive.file`): o app só lê, altera e apaga o que ele mesmo enviou.
+- **Ver os nomes e pastas dos seus arquivos** (`drive.metadata.readonly`): usada só pela **Busca**, para mostrar em qual conta e pasta está cada arquivo que você já tinha no Drive. O app **não** consegue abrir, baixar, alterar nem apagar esses arquivos.
+
+Como essa segunda permissão é classificada pelo Google como "restrita", a tela do Google pode avisar que **o app não foi verificado**. Para uso pessoal, clique em **Avançado → Acessar Drive Central (não seguro)** e continue.
 
 Repita para cada conta (até 10). A mesma conta Google não pode ser conectada duas vezes.
 
 ### Reconectar uma conta
 Se o Google revogar ou expirar a autorização (o cartão da conta fica vermelho), clique em **Reconectar** no cartão (ou no menu ⋯ da conta) e autorize **a mesma conta Google**. O Drive Central confere a identidade da conta antes de aceitar; se outra conta for escolhida, nada é alterado. Os arquivos continuam onde estavam e voltam a ficar acessíveis.
+
+### Buscar arquivos
+Menu **Buscar**: digite parte do nome (ex.: `prova`). Maiúsculas, acentos e ordem das palavras não importam. O resultado mostra:
+- **No Google Drive**: arquivos e pastas que já existiam nas contas, com a conta e o caminho (ex.: *Meu Drive › Escola › 2024*). **Pasta** abre no navegador a pasta onde o item está; **Abrir** abre o próprio arquivo (na conta certa, se você estiver logado nela no navegador).
+- **Enviados pelo Drive Central**: arquivos enviados pelo app, com a pasta do Drive Central onde estão.
+
+A busca usa um índice local montado logo após conectar a conta e atualizado automaticamente uma vez por dia (com o computador ligado). Para atualizar na hora, clique em **Atualizar índice**. Se você conectou a conta antes desta função existir, use **Contas Google → Reconectar** nela uma vez para liberar a busca dos arquivos antigos (nada do que já foi enviado é perdido).
 
 ### Enviar, baixar e organizar
 - **Arquivos → Enviar arquivos** (ou arraste arquivos para a página). Cada arquivo vai inteiro para a conta com mais espaço livre naquele momento; a coluna *Conta* mostra onde ficou.
@@ -57,7 +68,7 @@ Sem configuração, o Rclone usa o client padrão dele, compartilhado com muitos
 2. **APIs e serviços → Biblioteca →** ative **Google Drive API**.
 3. **Tela de consentimento OAuth / Google Auth Platform:** tipo *Externo*, preencha nome e e-mail. Em *Público-alvo*, clique em **Publicar app** (status **Em produção**).
    - **Importante:** em modo *Teste*, o Google expira a autorização em 7 dias e as contas param de funcionar.
-   - O escopo `drive.file` não é sensível: não exige verificação do Google para uso pessoal.
+   - `drive.file` não é sensível. `drive.metadata.readonly` (usado pela Busca) é restrito: sem verificação o Google mostra o aviso de app não verificado e limita a 100 usuários, o que não afeta o uso pessoal.
 4. **Credenciais → Criar credenciais → ID do cliente OAuth →** tipo **App para computador**.
 5. Copie o *Client ID* e o *Client secret* para **Contas Google → Avançado** no Drive Central e salve.
 6. Faça isso **antes** de conectar as contas. Com `drive.file`, cada client só enxerga os arquivos que ele mesmo criou: não troque de client depois de enviar arquivos.

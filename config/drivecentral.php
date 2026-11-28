@@ -25,8 +25,10 @@ return [
         'remote_prefix' => 'gdrive',
         'max_accounts' => (int) env('DC_MAX_ACCOUNTS', 10),
 
-        // Menor privilégio: o app só enxerga arquivos que ele mesmo criou.
-        'drive_scope' => 'drive.file',
+        // drive.file: o app só altera/lê o conteúdo dos arquivos que ele mesmo
+        // criou. drive.metadata.readonly: permite LISTAR nomes e pastas dos
+        // arquivos que já existiam na conta (busca), sem ler o conteúdo deles.
+        'drive_scope' => env('DC_DRIVE_SCOPE', 'drive.file,drive.metadata.readonly'),
 
         // Pasta raiz criada em cada conta Google.
         'remote_root' => 'DriveCentral',
@@ -34,6 +36,7 @@ return [
         'timeouts' => [
             'quick' => 60,
             'transfer' => (int) env('DC_TRANSFER_TIMEOUT', 21000),
+            'index' => (int) env('DC_INDEX_TIMEOUT', 3000),
         ],
     ],
 
@@ -75,6 +78,18 @@ return [
 
         // Uploads parados há mais tempo que isso são descartados.
         'abandon_after_hours' => 24,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Busca (índice dos arquivos que já existem nas contas)
+    |--------------------------------------------------------------------------
+    */
+
+    'search' => [
+        // Reindexa automaticamente contas com índice mais antigo que isso.
+        'reindex_after_hours' => (int) env('DC_REINDEX_AFTER_HOURS', 24),
+        'max_results' => 200,
     ],
 
     'backups_path' => env('DC_BACKUPS_PATH', storage_path('app/private/backups')),

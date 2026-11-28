@@ -2,6 +2,7 @@
 
 namespace App\Services\Rclone;
 
+use App\Services\Storage\RemotePaths;
 use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Facades\Process;
@@ -194,6 +195,61 @@ class RcloneRunner
         }
 
         return array_values(array_filter(array_map('trim', explode("\n", $result->output()))));
+    }
+
+    /**
+     * Lista recursivamente TODA a conta (metadados apenas), exceto a pasta do
+     * Drive Central, entregando cada item a $onEntry conforme o Rclone produz
+     * a saída (memória constante mesmo com centenas de milhares de itens).
+     *
+     * @param  callable(array<string, mixed>): void  $onEntry
+     */
+    public function listEverything(string $remote, callable $onEntry): void
+    {
+        $process = Process::timeout((int) config('drivecentral.rclone.timeouts.index'))
+            ->env($this->environment())
+            ->start([
+                ...$this->baseCommand(),
+                'lsjson', '-R', '--fast-list', '--no-mimetype',
+                '--drive-skip-dangling-shortcuts',
+                '--exclude', '/'.RemotePaths::root().'/**',
+                $this->remote($remote).':',
+            ]);
+
+        $buffer = '';
+
+        $emit = function (string $line) use ($onEntry) {
+            $line = rtrim(trim($line), ',');
+
+            if ($line === '' || $line[0] !== '{') {
+                return; // "[" e "]" que abrem/fecham o array
+            }
+
+            $item = json_decode($line, true);
+
+            if (is_array($item)) {
+                $onEntry($item);
+            }
+        };
+
+        $result = $process->wait(function (string $type, string $output) use (&$buffer, $emit) {
+            if ($type !== 'out') {
+                return;
+            }
+
+            $buffer .= $output;
+
+            while (($pos = strpos($buffer, "\n")) !== false) {
+                $emit(substr($buffer, 0, $pos));
+                $buffer = substr($buffer, $pos + 1);
+            }
+        });
+
+        $emit($buffer); // última linha (sem quebra no final)
+
+        if (! $result->successful()) {
+            throw RcloneException::fromOutput($result->errorOutput(), $result->exitCode());
+        }
     }
 
     /**

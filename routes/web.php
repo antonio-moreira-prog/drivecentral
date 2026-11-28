@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Drive\AccountController;
 use App\Http\Controllers\Drive\FileController;
 use App\Http\Controllers\Drive\FolderController;
+use App\Http\Controllers\Drive\SearchController;
 use App\Http\Controllers\Drive\TrashController;
 use App\Http\Controllers\Drive\UploadController;
 use App\Http\Controllers\HealthController;
@@ -41,6 +42,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('files/{file}', [FileController::class, 'destroy'])->name('files.destroy');
 
     Route::get('trash', [TrashController::class, 'index'])->name('trash.index');
+
+    // Busca (arquivos do Drive Central + arquivos que já existiam nas contas)
+    Route::get('search', [SearchController::class, 'index'])->name('search.index');
+    Route::post('search/reindex', [SearchController::class, 'reindex'])->middleware('throttle:10,1')->name('search.reindex');
 
     Route::post('folders', [FolderController::class, 'store'])->name('folders.store');
     Route::patch('folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
