@@ -7,6 +7,7 @@ use App\Models\StoredFile;
 use App\Services\Rclone\RcloneException;
 use App\Services\Rclone\RcloneRunner;
 use App\Services\Storage\QuotaService;
+use App\Services\Storage\RemotePathPlanner;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -39,9 +40,9 @@ class TransferFileToDrive implements ShouldBeUnique, ShouldQueue
         return (string) $this->fileId;
     }
 
-    public function handle(RcloneRunner $rclone, QuotaService $quotas): void
+    public function handle(RcloneRunner $rclone, QuotaService $quotas, RemotePathPlanner $planner): void
     {
-        $file = StoredFile::query()->with('account')->find($this->fileId);
+        $file = StoredFile::query()->with(['account', 'folder'])->find($this->fileId);
 
         if (! $file || ! in_array($file->status, [FileStatus::Staged, FileStatus::Transferring], true)) {
             return;
@@ -65,6 +66,14 @@ class TransferFileToDrive implements ShouldBeUnique, ShouldQueue
         $file->forceFill(['status' => FileStatus::Transferring, 'error' => null])->save();
 
         try {
+            // Nome e pasta reais no Google, sem sobrescrever outro arquivo.
+            // Numa nova tentativa, reaproveita o mesmo destino (envio parcial).
+            $target = $this->attempts() > 1 && $file->remote_path
+                ? $file->remote_path
+                : $planner->resolveFree($file, $account->remote_name);
+
+            $file->forceFill(['remote_path' => $target])->save();
+
             $rclone->copyTo($staging, $account->remote_name, $file->remote_path);
 
             // Confirma que o arquivo existe no Drive com o tamanho certo.
@@ -90,6 +99,7 @@ class TransferFileToDrive implements ShouldBeUnique, ShouldQueue
             'status' => FileStatus::Available,
             'uploaded_at' => now(),
             'error' => null,
+            'drive_file_id' => is_string($stat['ID'] ?? null) ? $stat['ID'] : null,
         ])->save();
 
         @unlink($staging);

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Drive;
 use App\Enums\FileStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\DeleteRemoteFile;
+use App\Jobs\SyncRemotePath;
 use App\Jobs\TransferFileToDrive;
+use App\Models\DriveEntry;
 use App\Models\Folder;
 use App\Models\StoredFile;
 use App\Services\Rclone\RcloneRunner;
@@ -103,6 +105,101 @@ class FileController extends Controller
         ]);
     }
 
+    /**
+     * Exibe o arquivo dentro do app (imagens, PDF, vídeo, áudio, texto).
+     *
+     * Segurança: só tipos da lista PREVIEWABLE, Content-Type fixo pelo
+     * servidor (nunca o informado no envio), nosniff e, exceto no PDF, CSP
+     * "sandbox" (o conteúdo não executa scripts nem acessa o app). Aceita
+     * Range para o vídeo/áudio poder avançar e voltar.
+     */
+    public function preview(Request $request, StoredFile $file, RcloneRunner $rclone): StreamedResponse|\Illuminate\Http\Response
+    {
+        $file->loadMissing('account');
+        $type = $file->previewContentType();
+
+        abort_if($file->status !== FileStatus::Available || ! $file->account || ! $file->remote_path, 404);
+        abort_if($type === null, 415, 'Este tipo de arquivo abre no Google Drive.');
+
+        $size = $file->size;
+        $start = 0;
+        $end = max(0, $size - 1);
+        $status = 200;
+
+        if ($size > 0 && preg_match('/^bytes=(\d*)-(\d*)$/', (string) $request->header('Range'), $m) === 1 && ($m[1] !== '' || $m[2] !== '')) {
+            if ($m[1] === '') {
+                $start = max(0, $size - (int) $m[2]);       // últimos N bytes
+            } else {
+                $start = (int) $m[1];
+                $end = $m[2] === '' ? $size - 1 : min((int) $m[2], $size - 1);
+            }
+
+            if ($start > $end || $start >= $size) {
+                return response('', 416, ['Content-Range' => "bytes */{$size}"]);
+            }
+
+            $status = 206;
+        }
+
+        $length = $size === 0 ? 0 : $end - $start + 1;
+        $remote = $file->account->remote_name;
+        $path = $file->remote_path;
+
+        $fallback = preg_replace('/[^A-Za-z0-9._ ()-]/', '_', Str::ascii($file->name)) ?: 'arquivo';
+
+        $headers = [
+            'Content-Type' => $type,
+            'Content-Length' => (string) $length,
+            'Accept-Ranges' => 'bytes',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $file->name, $fallback),
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'SAMEORIGIN',
+            'Cache-Control' => 'private, no-store',
+            'X-Accel-Buffering' => 'no',
+            'Content-Security-Policy' => $file->previewKind() === 'pdf'
+                ? "frame-ancestors 'self'"
+                : "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+        ];
+
+        if ($status === 206) {
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+        }
+
+        return response()->stream(function () use ($rclone, $remote, $path, $start, $length, $status) {
+            if ($length === 0) {
+                return;
+            }
+
+            $rclone->stream($remote, $path, function (string $chunk) {
+                echo $chunk;
+                flush();
+            }, $status === 206 ? $start : null, $status === 206 ? $length : null);
+        }, $status, $headers);
+    }
+
+    /**
+     * Abre o arquivo no visualizador do Google Drive (na conta certa).
+     */
+    public function openInDrive(StoredFile $file, RcloneRunner $rclone): RedirectResponse
+    {
+        $file->loadMissing('account');
+        abort_if($file->status !== FileStatus::Available || ! $file->account || ! $file->remote_path, 404);
+
+        if ($file->drive_file_id === null) {
+            $id = $rclone->stat($file->account->remote_name, $file->remote_path)['ID'] ?? null;
+
+            if (is_string($id) && $id !== '') {
+                $file->forceFill(['drive_file_id' => $id])->save();
+            }
+        }
+
+        $url = DriveEntry::driveUrl($file->drive_file_id, false, $file->account->email);
+
+        abort_if($file->drive_file_id === null || $url === null, 404, 'Arquivo ainda não localizado no Google Drive.');
+
+        return redirect()->away($url);
+    }
+
     public function update(Request $request, StoredFile $file): RedirectResponse
     {
         $data = $request->validate([
@@ -117,6 +214,8 @@ class FileController extends Controller
             'folder_id' => $folderId,
             'name' => DisplayName::uniqueFileName($folderId, $name, $file->id),
         ])->save();
+
+        $this->syncRemote($file);
 
         return back();
     }
@@ -140,6 +239,7 @@ class FileController extends Controller
         }
 
         $file->forceFill(['trashed_at' => now()])->save();
+        $this->syncRemote($file);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$file->name}\" foi movido para a lixeira."]);
 
@@ -155,6 +255,8 @@ class FileController extends Controller
             'folder_id' => $folderId,
             'name' => DisplayName::uniqueFileName($folderId, $file->name, $file->id),
         ])->save();
+
+        $this->syncRemote($file);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$file->name}\" foi restaurado."]);
 
@@ -209,6 +311,16 @@ class FileController extends Controller
         TransferFileToDrive::dispatch($file->id);
 
         return back();
+    }
+
+    /**
+     * Reflete nome/pasta/lixeira no Google Drive (em segundo plano).
+     */
+    private function syncRemote(StoredFile $file): void
+    {
+        if ($file->status === FileStatus::Available) {
+            SyncRemotePath::dispatch($file->id);
+        }
     }
 
     /**

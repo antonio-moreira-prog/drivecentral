@@ -64,6 +64,25 @@ class Folder extends Model
     }
 
     /**
+     * IDs desta pasta e de todas as subpastas.
+     *
+     * @return list<int>
+     */
+    public function descendantIds(): array
+    {
+        $ids = [$this->id];
+        $frontier = [$this->id];
+        $guard = 0;
+
+        while ($frontier !== [] && $guard++ < 100) {
+            $frontier = Folder::query()->whereIn('parent_id', $frontier)->pluck('id')->all();
+            $ids = [...$ids, ...$frontier];
+        }
+
+        return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /**
      * Verdadeiro se $candidate é esta pasta ou uma descendente dela.
      */
     public function containsOrIs(Folder $candidate): bool

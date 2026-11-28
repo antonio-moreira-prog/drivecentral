@@ -97,7 +97,7 @@ test('the rclone oauth flow connects an account and reads its quota', function (
 
     // Marcador de identidade gravado na conta.
     $touch = collect($calls)->first(fn ($c) => rcloneSubcommand($c) === 'touch');
-    expect(end($touch))->toBe('gdrive01:DriveCentral/accounts/'.$account->uuid);
+    expect(end($touch))->toBe('gdrive01:DriveCentral/.drivecentral/contas/'.$account->uuid);
 });
 
 test('the auth url is exposed only while waiting for the user', function () {

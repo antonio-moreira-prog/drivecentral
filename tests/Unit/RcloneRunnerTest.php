@@ -14,18 +14,30 @@ test('remote names and paths are allowlisted', function (string $remote, string 
     ['gdrive01', 'DriveCentral/../../etc'],
     ['gdrive01', '/etc/passwd'],
     ['gdrive01', 'Outro/arquivo'],
-    ['gdrive01', 'DriveCentral/files/ab/x y'],
+    ['gdrive01', 'DriveCentralX/arquivo'],
     ['gdrive01', "DriveCentral/files/ab/x\n--config=/tmp/x"],
-    ['gdrive01', 'DriveCentral/-v'],
+    ['gdrive01', "DriveCentral/nome\x00oculto"],
+    ['gdrive01', 'DriveCentral/pasta\\..\\..\\fora'],
+    ['gdrive01', 'DriveCentral//duplo'],
+    ['gdrive01', 'DriveCentral/./ponto'],
+    ['gdrive01', 'DriveCentral/ espaço-nas-pontas '],
+    ['gdrive01', 'DriveCentral/'.str_repeat('a', 256)],
 ])->throws(InvalidArgumentException::class);
 
-test('generated remote paths pass the allowlist', function () {
-    $uuid = '9f8b2c2e-1d3a-4b5c-8d7e-6f5a4b3c2d1e';
+test('real names and folders are valid remote paths', function () {
+    $runner = new RcloneRunner;
 
-    expect((new RcloneRunner)->target('gdrive01', RemotePaths::forFile($uuid)))
-        ->toBe('gdrive01:DriveCentral/files/9f/'.$uuid)
-        ->and((new RcloneRunner)->target('gdrive10', RemotePaths::marker($uuid)))
-        ->toBe('gdrive10:DriveCentral/accounts/'.$uuid);
+    expect($runner->target('gdrive01', 'DriveCentral/Documentos/Relatório final (v2).docx'))
+        ->toBe('gdrive01:DriveCentral/Documentos/Relatório final (v2).docx')
+        // Começa com "gdriveNN:", então nunca vira uma opção do Rclone.
+        ->and($runner->target('gdrive01', 'DriveCentral/-v'))->toBe('gdrive01:DriveCentral/-v')
+        ->and($runner->target('gdrive10', RemotePaths::marker('9f8b2c2e-1d3a-4b5c-8d7e-6f5a4b3c2d1e')))
+        ->toBe('gdrive10:DriveCentral/.drivecentral/contas/9f8b2c2e-1d3a-4b5c-8d7e-6f5a4b3c2d1e');
+});
+
+test('name variants keep the extension', function () {
+    expect(RemotePaths::variant('DriveCentral/Docs/nota.pdf', 2))->toBe('DriveCentral/Docs/nota (2).pdf')
+        ->and(RemotePaths::variant('DriveCentral/LEIAME', 3))->toBe('DriveCentral/LEIAME (3)');
 });
 
 test('base command never uses a shell and never prompts for a password', function () {

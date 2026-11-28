@@ -21,7 +21,12 @@ class RcloneRunner
 {
     public const REMOTE_PATTERN = '/^gdrive\d{2}(?:tmp)?$/';
 
-    public const PATH_PATTERN = '/^DriveCentral(?:\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}){0,6}$/';
+    /** Limites do Google Drive / sistema de arquivos para cada segmento. */
+    public const MAX_SEGMENT_BYTES = 255;
+
+    public const MAX_PATH_BYTES = 2048;
+
+    public const MAX_DEPTH = 40;
 
     /**
      * @return list<string>
@@ -128,11 +133,20 @@ class RcloneRunner
     }
 
     /**
+     * Metadados de um arquivo (Size, ID, ...). Com $metadata, inclui também
+     * os metadados do Google (ex.: "owner", o e-mail do dono).
+     *
      * @return array<string, mixed>|null
      */
-    public function stat(string $remote, string $remotePath): ?array
+    public function stat(string $remote, string $remotePath, bool $metadata = false): ?array
     {
-        $result = $this->run(['lsjson', '--stat', '--files-only', $this->target($remote, $remotePath)]);
+        $args = ['lsjson', '--stat', '--files-only'];
+
+        if ($metadata) {
+            $args[] = '--metadata';
+        }
+
+        $result = $this->run([...$args, $this->target($remote, $remotePath)]);
 
         if (! $result->successful()) {
             $error = RcloneException::fromOutput($result->errorOutput(), $result->exitCode());
@@ -167,6 +181,25 @@ class RcloneRunner
         if ($error->reason !== 'not_found' && $result->exitCode() !== 3 && $result->exitCode() !== 4) {
             throw $error;
         }
+    }
+
+    /**
+     * Move/renomeia no próprio Google (sem baixar nem reenviar). O destino
+     * precisa estar livre: o chamador confere antes (moveto sobrescreveria).
+     */
+    public function moveTo(string $remote, string $from, string $to): void
+    {
+        $this->runOrFail(['moveto', $this->target($remote, $from), $this->target($remote, $to)]);
+    }
+
+    /**
+     * Remove pastas vazias dentro da pasta do Drive Central (ex.: depois de
+     * mover arquivos). Pastas com conteúdo nunca são tocadas; falhas são
+     * ignoradas (ex.: pasta criada pelo usuário que o app não pode apagar).
+     */
+    public function removeEmptyDirs(string $remote, string $remotePath): void
+    {
+        $this->run(['rmdirs', '--leave-root', $this->target($remote, $remotePath)], 300);
     }
 
     /**
@@ -257,11 +290,21 @@ class RcloneRunner
      *
      * @param  callable(string): void  $onChunk
      */
-    public function stream(string $remote, string $remotePath, callable $onChunk): ProcessResult
+    public function stream(string $remote, string $remotePath, callable $onChunk, ?int $offset = null, ?int $count = null): ProcessResult
     {
+        $range = [];
+
+        if ($offset !== null) {
+            $range = ['--offset', (string) max(0, $offset)];
+        }
+
+        if ($count !== null) {
+            $range = [...$range, '--count', (string) max(0, $count)];
+        }
+
         $process = Process::timeout((int) config('drivecentral.rclone.timeouts.transfer'))
             ->env($this->environment())
-            ->start([...$this->baseCommand(), 'cat', $this->target($remote, $remotePath)]);
+            ->start([...$this->baseCommand(), 'cat', ...$range, $this->target($remote, $remotePath)]);
 
         return $process->wait(function (string $type, string $buffer) use ($onChunk) {
             if ($type === 'out') {
@@ -325,13 +368,44 @@ class RcloneRunner
         return $name;
     }
 
+    /**
+     * Caminho remoto sempre dentro da pasta do Drive Central, com segmentos
+     * validados (sem vazio, ".", "..", barra invertida ou caracteres de
+     * controle). Como o argumento sempre começa com "gdriveNN:", ele nunca é
+     * interpretado como opção do Rclone.
+     */
     public function target(string $remote, string $remotePath): string
     {
-        if (preg_match(self::PATH_PATTERN, $remotePath) !== 1 || str_contains($remotePath, '..')) {
+        if (! self::isValidPath($remotePath)) {
             throw new InvalidArgumentException('Caminho remoto inválido.');
         }
 
         return $this->remote($remote).':'.$remotePath;
+    }
+
+    public static function isValidPath(string $path): bool
+    {
+        if ($path === '' || strlen($path) > self::MAX_PATH_BYTES || ! mb_check_encoding($path, 'UTF-8')) {
+            return false;
+        }
+
+        $segments = explode('/', $path);
+
+        if ($segments[0] !== RemotePaths::root() || count($segments) > self::MAX_DEPTH) {
+            return false;
+        }
+
+        foreach ($segments as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..'
+                || strlen($segment) > self::MAX_SEGMENT_BYTES
+                || str_contains($segment, '\\')
+                || preg_match('/[\x00-\x1F\x7F]/', $segment) === 1
+                || trim($segment) !== $segment) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

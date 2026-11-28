@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Drive;
 
+use App\Enums\FileStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\SyncRemotePath;
 use App\Models\Folder;
+use App\Models\StoredFile;
 use App\Support\DisplayName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +55,14 @@ class FolderController extends Controller
             'parent_id' => $parentId,
             'name' => DisplayName::uniqueFolderName($parentId, $name, $folder->id),
         ])->save();
+
+        // Todos os arquivos desta pasta (e subpastas) mudam de caminho no Google.
+        StoredFile::query()
+            ->whereIn('folder_id', $folder->descendantIds())
+            ->whereNull('trashed_at')
+            ->where('status', FileStatus::Available)
+            ->pluck('id')
+            ->each(fn (int $id) => SyncRemotePath::dispatch($id));
 
         return back();
     }

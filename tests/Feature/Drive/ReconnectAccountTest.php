@@ -162,5 +162,5 @@ test('a missing marker is recreated when a known file proves the identity', func
         ->and($account->refresh()->status)->toBe(AccountStatus::Connected);
 
     $touch = collect($calls)->first(fn ($c) => rcloneSubcommand($c) === 'touch');
-    expect(end($touch))->toBe($account->remote_name.':DriveCentral/accounts/'.$account->uuid);
+    expect(end($touch))->toBe($account->remote_name.':DriveCentral/.drivecentral/contas/'.$account->uuid);
 });

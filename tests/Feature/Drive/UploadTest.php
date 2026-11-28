@@ -6,6 +6,7 @@ use App\Models\StoredFile;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Tests\Support\FakeDrive;
 
 beforeEach(function () {
     $this->staging = storage_path('framework/testing/staging-'.bin2hex(random_bytes(4)));
@@ -36,11 +37,7 @@ test('full chunked upload reaches Google Drive through rclone', function () {
     $account = GoogleAccount::factory()->free(10_000)->create();
     $content = 'Olá Drive Central!'; // 19 bytes -> 3 partes de 8
 
-    $calls = fakeRclone([
-        'copyto' => Process::result(),
-        'lsjson' => Process::result(output: json_encode(['Size' => strlen($content)])),
-        'about' => Process::result(output: aboutJson(15_000, 5_019, 9_981)),
-    ]);
+    $drive = FakeDrive::install();
 
     $init = $this->actingAs($this->user)->postJson('/uploads', [
         'name' => '../../etc/passwd; rm -rf /.txt',
@@ -53,7 +50,9 @@ test('full chunked upload reaches Google Drive through rclone', function () {
 
     expect($file->google_account_id)->toBe($account->id)
         ->and($file->name)->not->toContain('/')
-        ->and($file->remote_path)->toBe('DriveCentral/files/'.substr($uuid, 0, 2).'/'.$uuid);
+        // Nome higienizado: sem barras, sem ".." como segmento, nada de shell.
+        ->and($file->remote_path)->toBe('DriveCentral/'.$file->name)
+        ->and($file->remote_path)->not->toContain('/../');
 
     foreach (str_split($content, 8) as $i => $part) {
         sendChunk($this, $file, $i * 8, $part)->assertOk();
@@ -66,9 +65,27 @@ test('full chunked upload reaches Google Drive through rclone', function () {
         ->and($file->uploaded_at)->not->toBeNull()
         ->and(file_exists($file->stagingPath()))->toBeFalse();
 
-    $copy = collect($calls)->first(fn ($c) => in_array('copyto', $c, true));
+    $copy = collect($drive->calls)->first(fn ($c) => in_array('copyto', $c, true));
     expect($copy)->toContain($account->remote_name.':'.$file->remote_path)
-        ->and($copy)->toContain('--ask-password=false');
+        ->and($copy)->toContain('--ask-password=false')
+        // Conteúdo chegou ao Google com o nome real e o ID foi guardado.
+        ->and($drive->files[$account->remote_name][$file->remote_path]['content'])->toBe($content)
+        ->and($file->drive_file_id)->toBe($drive->files[$account->remote_name][$file->remote_path]['id']);
+});
+
+test('an upload never overwrites a file that already exists in Google Drive', function () {
+    $account = GoogleAccount::factory()->free(10_000)->create();
+    $drive = FakeDrive::install();
+    $drive->put($account->remote_name, 'DriveCentral/nota.pdf', 'arquivo-original-do-usuario');
+
+    $uuid = $this->actingAs($this->user)->postJson('/uploads', ['name' => 'nota.pdf', 'size' => 4])->json('file.id');
+    sendChunk($this, $uuid, 0, 'novo')->assertOk();
+    $this->postJson("/uploads/{$uuid}/complete")->assertOk();
+
+    $file = StoredFile::query()->where('uuid', $uuid)->sole();
+    expect($file->status)->toBe(FileStatus::Available)
+        ->and($file->remote_path)->toBe('DriveCentral/nota (2).pdf')
+        ->and($drive->files[$account->remote_name]['DriveCentral/nota.pdf']['content'])->toBe('arquivo-original-do-usuario');
 });
 
 test('out of order chunks are rejected and duplicate chunks are idempotent', function () {
@@ -147,11 +164,7 @@ test('a failed transfer keeps the staging file and can be retried', function () 
 
     // A conta foi reconsultada e agora está cheia: o retry encontra outra.
     $other = GoogleAccount::factory()->free(10_000)->create();
-    fakeRclone([
-        'copyto' => Process::result(),
-        'lsjson' => Process::result(output: json_encode(['Size' => 4])),
-        'about' => Process::result(output: aboutJson(10_000, 4, 9_996)),
-    ]);
+    FakeDrive::install();
 
     $this->post("/files/{$uuid}/retry")->assertRedirect();
 

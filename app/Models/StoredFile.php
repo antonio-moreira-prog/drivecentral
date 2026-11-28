@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $size
  * @property int $received_bytes
  * @property string|null $remote_path
+ * @property string|null $drive_file_id
  * @property FileStatus $status
  * @property string|null $error
  * @property CarbonImmutable|null $uploaded_at
@@ -39,7 +40,7 @@ class StoredFile extends Model
 
     protected $fillable = [
         'uuid', 'folder_id', 'google_account_id', 'name', 'mime_type', 'size',
-        'received_bytes', 'remote_path', 'status', 'error', 'uploaded_at', 'trashed_at',
+        'received_bytes', 'remote_path', 'drive_file_id', 'status', 'error', 'uploaded_at', 'trashed_at',
     ];
 
     protected function casts(): array
@@ -83,6 +84,54 @@ class StoredFile extends Model
     }
 
     /**
+     * Tipos que podem ser exibidos DENTRO do app com segurança. Nunca inclui
+     * HTML, SVG ou outros formatos que executam código no navegador; o resto
+     * abre no visualizador do próprio Google Drive.
+     *
+     * @var array<string, array{0: string, 1: string}> extensão => [tipo, Content-Type]
+     */
+    public const PREVIEWABLE = [
+        'jpg' => ['image', 'image/jpeg'],
+        'jpeg' => ['image', 'image/jpeg'],
+        'png' => ['image', 'image/png'],
+        'gif' => ['image', 'image/gif'],
+        'webp' => ['image', 'image/webp'],
+        'avif' => ['image', 'image/avif'],
+        'bmp' => ['image', 'image/bmp'],
+        'pdf' => ['pdf', 'application/pdf'],
+        'mp4' => ['video', 'video/mp4'],
+        'webm' => ['video', 'video/webm'],
+        'm4v' => ['video', 'video/mp4'],
+        'mp3' => ['audio', 'audio/mpeg'],
+        'wav' => ['audio', 'audio/wav'],
+        'ogg' => ['audio', 'audio/ogg'],
+        'm4a' => ['audio', 'audio/mp4'],
+        'txt' => ['text', 'text/plain; charset=utf-8'],
+        'csv' => ['text', 'text/plain; charset=utf-8'],
+        'log' => ['text', 'text/plain; charset=utf-8'],
+        'md' => ['text', 'text/plain; charset=utf-8'],
+        'json' => ['text', 'text/plain; charset=utf-8'],
+    ];
+
+    public function extension(): string
+    {
+        return strtolower(pathinfo($this->name, PATHINFO_EXTENSION));
+    }
+
+    /**
+     * 'image' | 'pdf' | 'video' | 'audio' | 'text' | null (abrir no Google).
+     */
+    public function previewKind(): ?string
+    {
+        return self::PREVIEWABLE[$this->extension()][0] ?? null;
+    }
+
+    public function previewContentType(): ?string
+    {
+        return self::PREVIEWABLE[$this->extension()][1] ?? null;
+    }
+
+    /**
      * Caminho local do arquivo temporário (fora do webroot).
      */
     public function stagingPath(): string
@@ -104,6 +153,10 @@ class StoredFile extends Model
             'status_label' => $this->status->label(),
             'received_bytes' => $this->received_bytes,
             'error' => $this->error,
+            'preview' => $this->status === FileStatus::Available ? $this->previewKind() : null,
+            'in_drive' => $this->status === FileStatus::Available,
+            // Onde encontrar o arquivo pelo próprio Google Drive.
+            'drive_location' => $this->status === FileStatus::Available && $this->trashed_at === null ? $this->remote_path : null,
             'folder_id' => $this->folder_id,
             'account' => $this->account ? [
                 'id' => $this->account->id,

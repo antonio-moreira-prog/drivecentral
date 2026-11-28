@@ -43,3 +43,6 @@ Schedule::call(fn () => app(AccountConnector::class)->expireStaleSessions())
 
 // Backup local diário (banco + configuração), mantendo os 14 mais recentes.
 Schedule::command('drivecentral:backup --keep=14')->dailyAt('12:30')->name('drivecentral:backup')->withoutOverlapping();
+
+// Mantém nomes e pastas reais no Google Drive (e migra caminhos antigos).
+Schedule::command('drivecentral:sync-remote-paths')->hourly()->name('drivecentral:sync-remote-paths')->withoutOverlapping();

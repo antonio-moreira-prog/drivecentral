@@ -36,6 +36,9 @@ export type DriveFile = {
     status_label: string;
     received_bytes: number;
     error: string | null;
+    preview: 'image' | 'pdf' | 'video' | 'audio' | 'text' | null;
+    in_drive: boolean;
+    drive_location: string | null;
     folder_id: number | null;
     account: { id: number; label: string } | null;
     uploaded_at: string | null;
@@ -63,6 +66,9 @@ export type OAuthSessionState = {
         | 'cancelled';
     auth_url: string | null;
     error: string | null;
+    preview: 'image' | 'pdf' | 'video' | 'audio' | 'text' | null;
+    in_drive: boolean;
+    drive_location: string | null;
     account_id: number | null;
     reconnect: boolean;
     expires_at: string;

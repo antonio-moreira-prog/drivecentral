@@ -33,17 +33,21 @@ class PlacementService
             $account = $this->pickAccount((int) $attributes['size']);
             $uuid = (string) Str::uuid();
 
-            return StoredFile::query()->create([
+            $file = StoredFile::query()->create([
                 'uuid' => $uuid,
                 'name' => $attributes['name'],
                 'size' => (int) $attributes['size'],
                 'mime_type' => $attributes['mime_type'] ?? null,
                 'folder_id' => $attributes['folder_id'] ?? null,
                 'google_account_id' => $account->id,
-                'remote_path' => RemotePaths::forFile($uuid),
                 'status' => FileStatus::Uploading,
                 'received_bytes' => 0,
             ]);
+
+            // Destino provisório; o definitivo é decidido no envio ao Google.
+            $file->forceFill(['remote_path' => RemotePaths::forFile($file)])->save();
+
+            return $file;
         });
     }
 

@@ -199,7 +199,7 @@ class ConnectGoogleAccount implements ShouldQueue
         $quota = $rclone->about($session->remote_name);
 
         // 2) Evita contar a mesma conta Google duas vezes (dobraria o espaço).
-        $markers = $rclone->listNames($session->remote_name, RemotePaths::markersDir());
+        $markers = app(AccountIdentity::class)->allMarkers($session->remote_name);
 
         $duplicate = GoogleAccount::query()->whereIn('uuid', $markers)->first();
 
@@ -233,6 +233,7 @@ class ConnectGoogleAccount implements ShouldQueue
 
         // 3) Marcador de identidade (arquivo vazio) na pasta DriveCentral.
         $rclone->touch($session->remote_name, RemotePaths::marker($account->uuid));
+        app(AccountIdentity::class)->fillEmail($account);
 
         $this->complete($session, $account);
     }

@@ -7,6 +7,7 @@ use App\Models\StoredFile;
 use App\Models\User;
 use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\FakeDrive;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -42,36 +43,45 @@ test('files not yet available cannot be downloaded', function () {
 
 test('trash, restore and permanent delete', function () {
     $account = GoogleAccount::factory()->create(['quota_used' => 5000, 'quota_free' => 1000]);
-    $file = StoredFile::factory()->for($account, 'account')->create(['size' => 100]);
+    $file = StoredFile::factory()->for($account, 'account')->create(['size' => 100, 'name' => 'nota.pdf', 'remote_path' => 'DriveCentral/nota.pdf']);
+    $drive = FakeDrive::install();
+    $drive->put($account->remote_name, 'DriveCentral/nota.pdf', str_repeat('x', 100));
 
     $this->post(route('files.trash', $file))->assertRedirect();
-    expect($file->refresh()->trashed_at)->not->toBeNull();
+    expect($file->refresh()->trashed_at)->not->toBeNull()
+        // No Google, vai para a lixeira interna do Drive Central (não é apagado).
+        ->and($file->remote_path)->toStartWith('DriveCentral/.drivecentral/lixeira/')
+        ->and($drive->has($account->remote_name, 'DriveCentral/nota.pdf'))->toBeFalse()
+        ->and($drive->has($account->remote_name, $file->remote_path))->toBeTrue();
 
     $this->get(route('files.index'))->assertInertia(fn (Assert $p) => $p->has('files', 0));
     $this->get(route('trash.index'))->assertInertia(fn (Assert $p) => $p->has('files', 1));
 
     $this->post(route('files.restore', $file))->assertRedirect();
-    expect($file->refresh()->trashed_at)->toBeNull();
+    expect($file->refresh()->trashed_at)->toBeNull()
+        ->and($file->remote_path)->toBe('DriveCentral/nota.pdf')
+        ->and($drive->has($account->remote_name, 'DriveCentral/nota.pdf'))->toBeTrue();
 
     // Exclusão definitiva só a partir da lixeira.
-    fakeRclone([]);
     $this->delete(route('files.destroy', $file))->assertRedirect();
-    expect(StoredFile::query()->count())->toBe(1);
-    Process::assertNothingRan();
+    expect(StoredFile::query()->count())->toBe(1)
+        ->and(collect($drive->calls)->contains(fn ($c) => rcloneSubcommand($c) === 'deletefile'))->toBeFalse();
 
     $this->post(route('files.trash', $file));
-    $calls = fakeRclone(['deletefile' => Process::result()]);
+    $trashPath = $file->refresh()->remote_path;
     $this->delete(route('files.destroy', $file))->assertRedirect();
 
+    $delete = collect($drive->calls)->first(fn ($c) => rcloneSubcommand($c) === 'deletefile');
     expect(StoredFile::query()->count())->toBe(0)
-        ->and($calls[0])->toContain('--drive-use-trash=false')
-        ->and(end($calls[0]))->toBe($account->remote_name.':'.$file->remote_path)
+        ->and($delete)->toContain('--drive-use-trash=false')
+        ->and(end($delete))->toBe($account->remote_name.':'.$trashPath)
+        ->and($drive->files[$account->remote_name] ?? [])->toBeEmpty()
         ->and($account->refresh()->quota_free)->toBe(1100);
 });
 
 test('a file already missing in Drive is still removed', function () {
     $file = StoredFile::factory()->create(['trashed_at' => now()]);
-    fakeRclone(['deletefile' => Process::result(errorOutput: 'ERROR : object not found', exitCode: 4)]);
+    FakeDrive::install(); // vazio: o arquivo não existe mais no Google
 
     $this->delete(route('files.destroy', $file));
 

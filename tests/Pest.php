@@ -44,7 +44,7 @@ function fakeRclone(array $handlers): ArrayObject
  */
 function rcloneSubcommand(array $command): string
 {
-    $known = ['about', 'copyto', 'lsjson', 'deletefile', 'touch', 'lsf', 'cat', 'listremotes', 'version'];
+    $known = ['about', 'copyto', 'moveto', 'rmdirs', 'lsjson', 'deletefile', 'touch', 'lsf', 'cat', 'listremotes', 'version'];
 
     foreach ($command as $i => $arg) {
         if ($arg === 'config') {
