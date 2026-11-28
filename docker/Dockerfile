@@ -52,7 +52,7 @@ ARG PHPREDIS_VERSION=6.3.0
 # No PHP 8.5 o OPcache é embutido (não se instala como extensão).
 # Pacotes de compilação ficam num grupo virtual e são removidos no fim.
 RUN set -eux; \
-    apk add --no-cache bash ca-certificates mariadb-client libzip icu-libs; \
+    apk add --no-cache bash ca-certificates mariadb-client mariadb-connector-c libzip icu-libs; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers libzip-dev icu-dev curl unzip; \
     docker-php-ext-install -j"$(nproc)" pdo_mysql zip intl pcntl bcmath; \
     pecl install "redis-${PHPREDIS_VERSION}"; \
@@ -66,7 +66,9 @@ RUN set -eux; \
     php -m | grep -qi "zend opcache"; \
     for ext in pdo_mysql zip intl pcntl bcmath redis; do php -m | grep -qx "$ext"; done; \
     rclone version; \
-    mariadb-dump --version
+    mariadb-dump --version; \
+    # Autenticação padrão do MySQL 8.4 (sem ela o backup falha).
+    test -f /usr/lib/mariadb/plugin/caching_sha2_password.so
 
 WORKDIR /var/www/html
 

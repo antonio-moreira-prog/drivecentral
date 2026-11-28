@@ -6,6 +6,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+### Corrigido
+
+- Backups (diário, manual e o automático antes de atualizações) falhavam na imagem Alpine: o cliente MariaDB não tinha o plugin de autenticação `caching_sha2_password` do MySQL 8.4. O build agora instala o plugin e confere a presença dele.
+
 ## [0.2.0] - 2026-11-28
 
 ### Adicionado
