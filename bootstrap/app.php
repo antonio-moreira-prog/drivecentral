@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Proteção contra DNS rebinding: só aceitar o host local.
-        $middleware->trustHosts(at: ['127.0.0.1', 'localhost'], subdomains: false);
+        $middleware->trustHosts(at: ['^127.0.0.1$', '^localhost$'], subdomains: false);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
