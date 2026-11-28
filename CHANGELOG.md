@@ -6,6 +6,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.3.2] - 2026-11-28
+
+### Alterado
+
+- **Ícone do Drive Central atualizado para a nova paleta**: o executável, o instalador, a barra de tarefas e o favicon deixam o azul antigo e passam a usar o laranja `#f2762e` com os três discos em verde profundo `#071f1d`, a mesma marca da interface.
+
 ## [0.3.1] - 2026-11-28
 
 ### Alterado
@@ -66,7 +72,8 @@ Primeira versão pública.
 - Callback OAuth protegido por um encaminhador que só aceita o `state` da conexão em andamento.
 - Processos executados com argumentos separados, sem shell; nomes de arquivo nunca usados como caminho remoto.
 
-[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.3.1...HEAD
+[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.0...v0.2.1
