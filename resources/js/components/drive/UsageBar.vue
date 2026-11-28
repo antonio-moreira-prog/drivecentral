@@ -34,7 +34,7 @@ const critical = computed(() => percent(props.used, props.total) > 92);
         aria-valuemax="100"
     >
         <div
-            class="h-full bg-brand transition-[width]"
+            class="h-full bg-primary transition-[width]"
             :style="{ width: `${storedPct}%` }"
         />
         <div

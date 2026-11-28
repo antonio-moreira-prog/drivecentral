@@ -70,7 +70,7 @@ function disconnect() {
 
 <template>
     <div
-        class="rounded-xl border bg-card p-4"
+        class="panel border-t-2 border-t-primary p-4"
         :class="account.status === 'error' ? 'border-destructive/40' : ''"
     >
         <div class="flex items-start justify-between gap-3">
@@ -80,8 +80,8 @@ function disconnect() {
                         class="inline-flex size-5 shrink-0 items-center justify-center rounded-full"
                         :class="
                             account.status === 'connected'
-                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                : 'bg-destructive/15 text-destructive'
+                                ? 'bg-brand-soft text-primary'
+                                : 'bg-accent-strong/12 text-accent-strong'
                         "
                         :title="
                             account.status === 'connected'

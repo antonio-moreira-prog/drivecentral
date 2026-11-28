@@ -29,13 +29,14 @@ const usedByOthers = computed(() =>
 <template>
     <Head title="Painel" />
 
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 md:p-6">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-9 px-4 py-8 md:px-8">
         <!-- Sem contas: orientar o primeiro passo -->
         <section
             v-if="summary.accounts === 0"
-            class="rounded-xl border border-dashed p-8 text-center"
+            class="panel border-t-2 border-t-primary p-8 text-center"
         >
-            <h2 class="text-lg font-semibold">
+            <p class="eyebrow">Primeiro passo</p>
+            <h2 class="display mt-2 text-2xl">
                 Conecte sua primeira conta Google
             </h2>
             <p class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
@@ -49,18 +50,14 @@ const usedByOthers = computed(() =>
             </Button>
         </section>
 
-        <section v-else class="rounded-xl border bg-card p-5 md:p-6">
+        <section v-else class="panel border-t-2 border-t-primary p-6 md:p-8">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="text-sm text-muted-foreground">
-                        Espaço livre somado
-                    </p>
-                    <p
-                        class="mt-1 text-3xl font-semibold tracking-tight tabular-nums"
-                    >
+                    <p class="eyebrow">Espaço livre somado</p>
+                    <p class="display mt-2 text-4xl tabular-nums md:text-5xl">
                         {{ formatBytes(summary.free) }}
                     </p>
-                    <p class="mt-1 text-sm text-muted-foreground tabular-nums">
+                    <p class="mt-2 text-sm text-text-secondary tabular-nums">
                         de {{ formatBytes(summary.total) }} em
                         {{ summary.accounts }} conta(s)
                     </p>
@@ -80,10 +77,12 @@ const usedByOthers = computed(() =>
                 />
             </div>
 
-            <dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+            <dl
+                class="hairline mt-6 grid grid-cols-2 gap-4 pt-5 text-sm sm:grid-cols-4"
+            >
                 <div>
-                    <dt class="flex items-center gap-1.5 text-muted-foreground">
-                        <span class="size-2 rounded-full bg-brand" /> Drive
+                    <dt class="flex items-center gap-1.5 text-text-secondary">
+                        <span class="size-2 rounded-full bg-primary" /> Drive
                         Central
                     </dt>
                     <dd class="mt-0.5 font-medium tabular-nums">
@@ -126,8 +125,8 @@ const usedByOthers = computed(() =>
         </section>
 
         <section v-if="accounts.length > 0">
-            <div class="mb-3 flex items-center justify-between">
-                <h2 class="font-semibold">Contas Google</h2>
+            <div class="hairline mb-4 flex items-center justify-between pt-4">
+                <h2 class="display text-xl">Contas Google</h2>
                 <Link
                     :href="accountsIndex()"
                     class="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -146,8 +145,10 @@ const usedByOthers = computed(() =>
         </section>
 
         <section v-if="recent.length > 0">
-            <h2 class="mb-3 font-semibold">Enviados recentemente</h2>
-            <div class="overflow-hidden rounded-xl border">
+            <h2 class="display mb-4 border-t border-border pt-4 text-xl">
+                Enviados recentemente
+            </h2>
+            <div class="panel overflow-hidden">
                 <table class="w-full text-sm">
                     <tbody class="divide-y">
                         <tr

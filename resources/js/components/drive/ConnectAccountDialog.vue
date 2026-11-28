@@ -196,7 +196,7 @@ onBeforeUnmount(stopPolling);
             <div v-if="step === 'intro'" class="space-y-4 text-sm">
                 <p
                     v-if="reconnect"
-                    class="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs"
+                    class="rounded-md border border-accent-strong/30 bg-accent-soft/12 p-3 text-xs"
                 >
                     No Google, escolha
                     <strong>a mesma conta</strong
@@ -272,7 +272,7 @@ onBeforeUnmount(stopPolling);
                 v-else-if="step === 'done'"
                 class="flex items-start gap-3 py-4 text-sm"
             >
-                <CheckCircle2 class="size-5 shrink-0 text-emerald-600" />
+                <CheckCircle2 class="size-5 shrink-0 text-primary" />
                 <span>{{
                     reconnect
                         ? 'Conta reconectada e verificada. Os arquivos voltaram a ficar acessíveis.'

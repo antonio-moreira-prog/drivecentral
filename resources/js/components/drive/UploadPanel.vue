@@ -96,7 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
                     />
                     <CheckCircle2
                         v-else-if="item.state === 'done'"
-                        class="size-4 shrink-0 text-emerald-600"
+                        class="size-4 shrink-0 text-primary"
                     />
                     <CircleAlert
                         v-else
@@ -141,7 +141,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
                     class="mt-2 h-1 overflow-hidden rounded-full bg-muted"
                 >
                     <div
-                        class="h-full bg-brand transition-[width]"
+                        class="h-full bg-primary transition-[width]"
                         :class="
                             item.state === 'processing' ? 'animate-pulse' : ''
                         "
