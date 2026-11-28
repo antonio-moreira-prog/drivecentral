@@ -1,60 +1,188 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import PendingInvitationsModal from '@/components/PendingInvitationsModal.vue';
-import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ArrowRight, CircleAlert, CloudUpload, Plus } from '@lucide/vue';
+import { computed } from 'vue';
+import AccountCard from '@/components/drive/AccountCard.vue';
+import UsageBar from '@/components/drive/UsageBar.vue';
+import { Button } from '@/components/ui/button';
+import { formatBytes, formatDate } from '@/lib/format';
 import { dashboard } from '@/routes';
-import type { DashboardInvitation, Team } from '@/types';
-
-defineProps<{
-    pendingInvitations?: DashboardInvitation[];
-}>();
+import { index as accountsIndex } from '@/routes/accounts';
+import { index as filesIndex } from '@/routes/files';
+import type { DriveFile, GoogleAccount, StorageSummary } from '@/types/drive';
 
 defineOptions({
-    layout: (props: { currentTeam?: Team | null }) => ({
-        breadcrumbs: [
-            {
-                title: 'Dashboard',
-                href: props.currentTeam
-                    ? dashboard(props.currentTeam.slug)
-                    : '/',
-            },
-        ],
-    }),
+    layout: { breadcrumbs: [{ title: 'Painel', href: dashboard() }] },
 });
+
+const props = defineProps<{
+    summary: StorageSummary;
+    accounts: GoogleAccount[];
+    recent: DriveFile[];
+}>();
+
+const usedByOthers = computed(() =>
+    Math.max(0, props.summary.used - props.summary.stored),
+);
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head title="Painel" />
 
-    <PendingInvitationsModal
-        v-if="pendingInvitations && pendingInvitations.length > 0"
-        :invitations="pendingInvitations"
-    />
-
-    <div
-        class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
-    >
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-        </div>
-        <div
-            class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 md:p-6">
+        <!-- Sem contas: orientar o primeiro passo -->
+        <section
+            v-if="summary.accounts === 0"
+            class="rounded-xl border border-dashed p-8 text-center"
         >
-            <PlaceholderPattern />
-        </div>
+            <h2 class="text-lg font-semibold">
+                Conecte sua primeira conta Google
+            </h2>
+            <p class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                O Drive Central soma o espaço de várias contas Google Drive e
+                distribui seus arquivos automaticamente entre elas.
+            </p>
+            <Button as-child class="mt-5">
+                <Link :href="accountsIndex()"
+                    ><Plus class="size-4" /> Adicionar conta Google</Link
+                >
+            </Button>
+        </section>
+
+        <section v-else class="rounded-xl border bg-card p-5 md:p-6">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="text-sm text-muted-foreground">
+                        Espaço livre somado
+                    </p>
+                    <p
+                        class="mt-1 text-3xl font-semibold tracking-tight tabular-nums"
+                    >
+                        {{ formatBytes(summary.free) }}
+                    </p>
+                    <p class="mt-1 text-sm text-muted-foreground tabular-nums">
+                        de {{ formatBytes(summary.total) }} em
+                        {{ summary.accounts }} conta(s)
+                    </p>
+                </div>
+                <Button as-child>
+                    <Link :href="filesIndex()"
+                        ><CloudUpload class="size-4" /> Enviar arquivos</Link
+                    >
+                </Button>
+            </div>
+
+            <div class="mt-5">
+                <UsageBar
+                    :total="summary.total"
+                    :used="summary.used"
+                    :stored="summary.stored"
+                />
+            </div>
+
+            <dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                <div>
+                    <dt class="flex items-center gap-1.5 text-muted-foreground">
+                        <span class="size-2 rounded-full bg-brand" /> Drive
+                        Central
+                    </dt>
+                    <dd class="mt-0.5 font-medium tabular-nums">
+                        {{ formatBytes(summary.stored) }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="flex items-center gap-1.5 text-muted-foreground">
+                        <span class="size-2 rounded-full bg-foreground/25" />
+                        Outros usos do Google
+                    </dt>
+                    <dd class="mt-0.5 font-medium tabular-nums">
+                        {{ formatBytes(usedByOthers) }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">Arquivos</dt>
+                    <dd class="mt-0.5 font-medium tabular-nums">
+                        {{ summary.files }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-muted-foreground">Contas conectadas</dt>
+                    <dd class="mt-0.5 font-medium tabular-nums">
+                        {{ summary.connected }} / {{ summary.accounts }}
+                    </dd>
+                </div>
+            </dl>
+
+            <p
+                v-if="summary.failed > 0"
+                class="mt-4 flex items-center gap-2 text-sm text-destructive"
+            >
+                <CircleAlert class="size-4" />
+                {{ summary.failed }} envio(s) falharam.
+                <Link :href="filesIndex()" class="underline underline-offset-4"
+                    >Ver arquivos</Link
+                >
+            </p>
+        </section>
+
+        <section v-if="accounts.length > 0">
+            <div class="mb-3 flex items-center justify-between">
+                <h2 class="font-semibold">Contas Google</h2>
+                <Link
+                    :href="accountsIndex()"
+                    class="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                >
+                    Gerenciar <ArrowRight class="size-3.5" />
+                </Link>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <AccountCard
+                    v-for="account in accounts"
+                    :key="account.id"
+                    :account="account"
+                    compact
+                />
+            </div>
+        </section>
+
+        <section v-if="recent.length > 0">
+            <h2 class="mb-3 font-semibold">Enviados recentemente</h2>
+            <div class="overflow-hidden rounded-xl border">
+                <table class="w-full text-sm">
+                    <tbody class="divide-y">
+                        <tr
+                            v-for="file in recent"
+                            :key="file.id"
+                            class="bg-card"
+                        >
+                            <td
+                                class="max-w-0 truncate px-4 py-2.5 font-medium"
+                            >
+                                {{ file.name }}
+                            </td>
+                            <td
+                                class="hidden px-4 py-2.5 text-muted-foreground sm:table-cell"
+                            >
+                                {{ file.account?.label ?? '—' }}
+                            </td>
+                            <td
+                                class="px-4 py-2.5 text-right text-muted-foreground tabular-nums"
+                            >
+                                {{ formatBytes(file.size) }}
+                            </td>
+                            <td
+                                class="hidden px-4 py-2.5 text-right text-muted-foreground md:table-cell"
+                            >
+                                {{
+                                    file.status === 'available'
+                                        ? formatDate(file.uploaded_at)
+                                        : file.status_label
+                                }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </template>

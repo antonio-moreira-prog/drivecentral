@@ -53,6 +53,7 @@ export default defineConfig({
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
+            'launcher/**',
         ],
         options: {
             denyWarnings: true,
@@ -68,6 +69,9 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            'docs/**',
+            'launcher/**',
+            'docker/**',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

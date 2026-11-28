@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissões mínimas: eventos de progresso e comandos próprios do launcher. Sem shell, sem sistema de arquivos e sem abrir URLs a partir do JavaScript.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
