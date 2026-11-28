@@ -6,6 +6,8 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-11-28
+
 ### Adicionado
 
 - **Busca** em todas as contas Google: nomes e pastas dos arquivos que já existiam no Drive (com conta e caminho, abrindo o arquivo ou a pasta no navegador) e dos arquivos enviados pelo Drive Central. Ignora maiúsculas, acentos e ordem das palavras.
@@ -40,5 +42,6 @@ Primeira versão pública.
 - Callback OAuth protegido por um encaminhador que só aceita o `state` da conexão em andamento.
 - Processos executados com argumentos separados, sem shell; nomes de arquivo nunca usados como caminho remoto.
 
-[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/antonio-moreira-prog/drivecentral/releases/tag/v0.1.0
