@@ -6,6 +6,20 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.3.1] - 2026-11-28
+
+### Alterado
+
+- **Novo visual**: identidade própria com paleta clara e escura, tipografia editorial e hierarquia mais equilibrada no painel, no gerenciador de arquivos, nas telas de acesso e no launcher. A mudança é apenas visual: dados, contas e fluxos permanecem os mesmos da v0.3.0.
+
+## [0.3.0] - 2026-11-28
+
+### Adicionado
+
+- **Nomes e pastas reais no Google Drive**: os arquivos enviados passam a ficar em `DriveCentral/<pasta>/<nome do arquivo>`, com o mesmo nome e a mesma estrutura de pastas do Drive Central. Renomear, mover, excluir ou restaurar também é refletido no Google, sem baixar ou reenviar o arquivo.
+- Migração automática dos arquivos enviados até a v0.2.x (que ficaram com nome UUID): na primeira inicialização da v0.3.0 eles são organizados no Google, preservando dados, contas e arquivos.
+- **Visualizar arquivos** no aplicativo (imagens, PDF, vídeo, áudio e texto) e **abrir no Google Drive** na conta correta.
+
 ### Corrigido
 
 - Build de release: o instalador podia levar imagens de versões anteriores que sobravam no diretório de build.
@@ -52,7 +66,9 @@ Primeira versão pública.
 - Callback OAuth protegido por um encaminhador que só aceita o `state` da conexão em andamento.
 - Processos executados com argumentos separados, sem shell; nomes de arquivo nunca usados como caminho remoto.
 
-[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.1...HEAD
+[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/antonio-moreira-prog/drivecentral/releases/tag/v0.1.0

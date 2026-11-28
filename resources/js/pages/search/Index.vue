@@ -183,7 +183,7 @@ function accountStatus(a: SearchIndexAccount): string {
                             v-else-if="
                                 !a.can_index || a.index_status === 'failed'
                             "
-                            class="size-3.5 text-amber-600 dark:text-amber-400"
+                            class="size-3.5 text-accent-strong"
                         />
                         <span class="font-medium">{{ a.label }}</span>
                         <span class="text-muted-foreground">{{
@@ -224,7 +224,7 @@ function accountStatus(a: SearchIndexAccount): string {
 
             <p
                 v-if="needsReconnect.length > 0"
-                class="mt-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300"
+                class="mt-2 rounded-md bg-accent-soft/15 p-2 text-xs text-accent-strong"
             >
                 {{ needsReconnect.map((a) => a.label).join(', ') }}
                 {{

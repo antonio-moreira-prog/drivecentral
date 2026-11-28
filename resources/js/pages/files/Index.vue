@@ -207,7 +207,7 @@ function statusClass(file: DriveFile): string {
         case 'failed':
             return 'bg-destructive/10 text-destructive';
         default:
-            return 'bg-brand-soft text-brand';
+            return 'bg-brand-soft text-primary';
     }
 }
 </script>
@@ -222,6 +222,15 @@ function statusClass(file: DriveFile): string {
         @dragleave.prevent="onDragLeave"
         @drop.prevent="onDrop"
     >
+        <div>
+            <p class="eyebrow">
+                {{ folder ? 'Pasta atual' : 'Seus arquivos' }}
+            </p>
+            <h1 class="display mt-1 text-2xl">
+                {{ folder ? folder.name : 'Meus arquivos' }}
+            </h1>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-3">
             <nav
                 class="flex min-w-0 items-center gap-1 text-sm"
@@ -271,7 +280,7 @@ function statusClass(file: DriveFile): string {
 
         <div
             v-if="isEmpty"
-            class="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center"
+            class="panel flex flex-1 flex-col items-center justify-center border-dashed py-16 text-center"
         >
             <CloudUpload class="size-8 text-muted-foreground" />
             <p class="mt-3 font-medium">Esta pasta está vazia</p>
@@ -280,10 +289,10 @@ function statusClass(file: DriveFile): string {
             </p>
         </div>
 
-        <div v-else class="overflow-hidden rounded-xl border">
+        <div v-else class="panel overflow-hidden">
             <table class="w-full table-fixed text-sm">
                 <thead
-                    class="border-b bg-muted/40 text-left text-xs text-muted-foreground"
+                    class="border-b bg-surface-alt text-left text-xs text-text-secondary"
                 >
                     <tr>
                         <th class="px-4 py-2 font-medium">Nome</th>
@@ -317,7 +326,7 @@ function statusClass(file: DriveFile): string {
                                 class="flex min-w-0 items-center gap-3"
                             >
                                 <FolderIcon
-                                    class="size-4 shrink-0 fill-brand/15 text-brand"
+                                    class="size-4 shrink-0 fill-primary/15 text-primary"
                                 />
                                 <span class="truncate font-medium">{{
                                     item.name
@@ -523,10 +532,10 @@ function statusClass(file: DriveFile): string {
 
         <div
             v-if="dragging"
-            class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-brand bg-background/85"
+            class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-background/85"
         >
             <div class="text-center">
-                <CloudUpload class="mx-auto size-8 text-brand" />
+                <CloudUpload class="mx-auto size-8 text-primary" />
                 <p class="mt-2 font-medium">
                     Solte para enviar{{
                         folder ? ` para "${folder.name}"` : ''
