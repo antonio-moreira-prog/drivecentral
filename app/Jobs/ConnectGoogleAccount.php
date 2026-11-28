@@ -127,9 +127,12 @@ class ConnectGoogleAccount implements ShouldQueue
     private function rcloneArgs(OAuthSession $session, AccountConnector $connector): array
     {
         if ($session->isReconnect()) {
-            // Mantém client_id/scope já gravados no remote; só renova o token.
+            // Mantém o client_id gravado no remote (os arquivos criados com
+            // drive.file pertencem a ele); renova o token e atualiza o escopo
+            // (contas antigas ganham a permissão de listar para a busca).
             return [
                 'config', 'update', $session->remote_name,
+                'scope='.config('drivecentral.rclone.drive_scope'),
                 'config_refresh_token=true',
                 'config_is_local=true',
                 '--no-output',
@@ -222,6 +225,7 @@ class ConnectGoogleAccount implements ShouldQueue
             'label' => $session->label ?: ($email ?: 'Conta Google '.(GoogleAccount::query()->count() + 1)),
             'email' => $email,
             'client_kind' => $connector->customClient() ? 'custom' : 'rclone',
+            'drive_scope' => (string) config('drivecentral.rclone.drive_scope'),
             'status' => AccountStatus::Connected,
         ]);
 
@@ -252,6 +256,7 @@ class ConnectGoogleAccount implements ShouldQueue
         }
 
         $account->applyQuota($quota);
+        $account->forceFill(['drive_scope' => (string) config('drivecentral.rclone.drive_scope')])->save();
         $this->configBackup = null; // sucesso: a cópia não é mais necessária
 
         $this->complete($session, $account);
@@ -264,6 +269,9 @@ class ConnectGoogleAccount implements ShouldQueue
             'google_account_id' => $account->id,
             'error' => null,
         ])->save();
+
+        // Monta o índice de busca em segundo plano (fila "index").
+        IndexAccountFiles::queueFor($account);
     }
 
     /**

@@ -70,7 +70,7 @@ test('reconnect endpoint starts a session for the same remote', function () {
 });
 
 test('reconnecting the same Google account renews the token and keeps the remote', function () {
-    $account = GoogleAccount::factory()->create(['remote_name' => 'gdrive03', 'status' => AccountStatus::Error, 'last_error' => 'revogada']);
+    $account = GoogleAccount::factory()->legacyScope()->create(['remote_name' => 'gdrive03', 'status' => AccountStatus::Error, 'last_error' => 'revogada']);
     $session = reconnectSession($account);
 
     $calls = fakeRclone([
@@ -91,7 +91,10 @@ test('reconnecting the same Google account renews the token and keeps the remote
 
     $update = collect($calls)->first(fn ($c) => rcloneSubcommand($c) === 'config update');
     expect($update)->toContain('gdrive03')->toContain('config_refresh_token=true')
-        ->and(collect($calls)->contains(fn ($c) => rcloneSubcommand($c) === 'config delete'))->toBeFalse();
+        // Conta antiga (só drive.file) ganha a permissão de listar para a busca.
+        ->toContain('scope=drive.file,drive.metadata.readonly')
+        ->and(collect($calls)->contains(fn ($c) => rcloneSubcommand($c) === 'config delete'))->toBeFalse()
+        ->and($account->drive_scope)->toBe('drive.file,drive.metadata.readonly');
 });
 
 test('authorizing a different Google account during reconnect restores the previous config', function () {

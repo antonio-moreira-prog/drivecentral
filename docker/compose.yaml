@@ -130,7 +130,7 @@ services:
     <<: *app
     environment:
       DC_ROLE: worker
-    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=3", "--tries=3", "--timeout=21600"]
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default,index", "--sleep=3", "--tries=3", "--timeout=21600"]
     depends_on:
       <<: *app-deps
       app:

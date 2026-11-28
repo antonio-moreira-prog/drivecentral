@@ -79,3 +79,39 @@ export type StorageSummary = {
     pending: number;
     failed: number;
 };
+
+export type SearchAccountRef = {
+    id: number;
+    label: string;
+    email: string | null;
+};
+
+/** Arquivo/pasta que já existia na conta Google (índice de busca). */
+export type DriveSearchResult = {
+    id: number;
+    name: string;
+    is_dir: boolean;
+    size: number | null;
+    modified_at: string | null;
+    path: string;
+    location: string[];
+    account: SearchAccountRef;
+    open_url: string | null;
+    folder_url: string | null;
+};
+
+/** Arquivo enviado pelo Drive Central encontrado na busca. */
+export type SystemSearchResult = Omit<DriveFile, 'account'> & {
+    location: string[];
+    account: SearchAccountRef | null;
+};
+
+export type IndexStatus = 'queued' | 'running' | 'done' | 'failed';
+
+export type SearchIndexAccount = SearchAccountRef & {
+    can_index: boolean;
+    index_status: IndexStatus | null;
+    indexed_count: number | null;
+    indexed_at: string | null;
+    index_error: string | null;
+};

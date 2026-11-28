@@ -86,9 +86,14 @@ test('the rclone oauth flow connects an account and reads its quota', function (
         ->and($account->quota_total)->toBe(16_106_127_360);
 
     $create = collect($calls)->first(fn ($c) => rcloneSubcommand($c) === 'config create');
-    expect($create)->toContain('scope=drive.file')
+    expect($create)->toContain('scope=drive.file,drive.metadata.readonly')
         ->not->toContain('--auth-no-open-browser') // flag só existe em `rclone authorize`
         ->toContain('--no-output');
+
+    // Permissão registrada e índice de busca montado logo após conectar.
+    expect($account->drive_scope)->toBe('drive.file,drive.metadata.readonly')
+        ->and($account->canIndex())->toBeTrue()
+        ->and(collect($calls)->contains(fn ($c) => in_array('-R', $c, true)))->toBeTrue();
 
     // Marcador de identidade gravado na conta.
     $touch = collect($calls)->first(fn ($c) => rcloneSubcommand($c) === 'touch');

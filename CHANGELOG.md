@@ -6,6 +6,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Busca** em todas as contas Google: nomes e pastas dos arquivos que já existiam no Drive (com conta e caminho, abrindo o arquivo ou a pasta no navegador) e dos arquivos enviados pelo Drive Central. Ignora maiúsculas, acentos e ordem das palavras.
+- Índice de busca local montado em segundo plano após conectar/reconectar e atualizado a cada 24 h; botão **Atualizar índice**.
+
+### Alterado
+
+- Permissão OAuth passa a incluir `drive.metadata.readonly` (somente leitura de nomes e pastas) além de `drive.file`. O conteúdo dos arquivos antigos continua inacessível. Contas conectadas antes desta versão liberam a busca com **Reconectar**.
+
 ## [0.1.0] - 2026-11-28
 
 Primeira versão pública.

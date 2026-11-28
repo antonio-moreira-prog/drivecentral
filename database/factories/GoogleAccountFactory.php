@@ -25,6 +25,7 @@ class GoogleAccountFactory extends Factory
             'label' => "Conta {$n}",
             'email' => null,
             'client_kind' => 'rclone',
+            'drive_scope' => 'drive.file,drive.metadata.readonly',
             'status' => AccountStatus::Connected,
             'quota_total' => 15 * $gb,
             'quota_used' => 5 * $gb,
@@ -32,6 +33,14 @@ class GoogleAccountFactory extends Factory
             'quota_trashed' => 0,
             'quota_checked_at' => now(),
         ];
+    }
+
+    /**
+     * Conta conectada antes da busca existir (só enxerga o que o app criou).
+     */
+    public function legacyScope(): static
+    {
+        return $this->state(fn () => ['drive_scope' => 'drive.file']);
     }
 
     public function free(int $bytes): static

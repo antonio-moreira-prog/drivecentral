@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\FileStatus;
+use App\Jobs\IndexAccountFiles;
 use App\Jobs\RefreshAccountQuota;
 use App\Models\GoogleAccount;
 use App\Models\StoredFile;
@@ -11,6 +12,17 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::call(function () {
     GoogleAccount::query()->pluck('id')->each(fn (int $id) => RefreshAccountQuota::dispatch($id));
 })->everyThirtyMinutes()->name('drivecentral:refresh-quotas')->withoutOverlapping();
+
+// Índice de busca: reindexa contas cujo índice tem mais de N horas (o
+// computador pode ter ficado desligado, por isso a checagem é de hora em hora).
+Schedule::call(function () {
+    $hours = (int) config('drivecentral.search.reindex_after_hours');
+
+    GoogleAccount::query()
+        ->where(fn ($q) => $q->whereNull('indexed_at')->orWhere('indexed_at', '<', now()->subHours($hours)))
+        ->get()
+        ->each(fn (GoogleAccount $account) => IndexAccountFiles::queueFor($account));
+})->hourly()->name('drivecentral:reindex-search')->withoutOverlapping();
 
 // Uploads abandonados no navegador liberam a reserva e o staging.
 Schedule::call(function () {
