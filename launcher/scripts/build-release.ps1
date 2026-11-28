@@ -20,6 +20,15 @@ $launcher = Join-Path $repo 'launcher'
 $conf = Get-Content (Join-Path $launcher 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json
 $version = $conf.version
 
+# Fonte única da versão: arquivo VERSION. Todos os manifestos precisam bater.
+$expected = (Get-Content (Join-Path $repo 'VERSION') -Raw).Trim()
+$cargoLine = Select-String -Path (Join-Path $launcher 'src-tauri\Cargo.toml') -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+$cargoVersion = $cargoLine.Matches[0].Groups[1].Value
+$npmVersion = (Get-Content (Join-Path $launcher 'package.json') -Raw | ConvertFrom-Json).version
+foreach ($pair in @(@('tauri.conf.json', $version), @('Cargo.toml', $cargoVersion), @('launcher/package.json', $npmVersion))) {
+    if ($pair[1] -ne $expected) { throw "Versão inconsistente: VERSION=$expected, $($pair[0])=$($pair[1])" }
+}
+
 Write-Host "== Drive Central $version =="
 
 if (-not $SkipBuild -and -not $SkipImages) {
@@ -63,7 +72,8 @@ try {
 }
 
 Write-Host '4/4 Verificando assinatura e calculando SHA-256...'
-$bundle = Join-Path $launcher 'src-tauri\target\release\bundle\nsis'
+$targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $launcher 'src-tauri\target' }
+$bundle = Join-Path $targetDir 'release\bundle\nsis'
 Get-ChildItem $bundle -Filter '*.exe' | ForEach-Object {
     $sig = Get-AuthenticodeSignature $_.FullName
     Write-Host "   Assinatura: $($sig.Status) $($sig.SignerCertificate.Subject)"
@@ -72,4 +82,14 @@ Get-ChildItem $bundle -Filter '*.exe' | ForEach-Object {
     Write-Host "$($_.Name)  $hash"
 }
 
+# Artefatos de release: nome sem espaços + SHA256SUMS.txt em dist\
+$dist = Join-Path $repo 'dist'
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
+$setup = Get-ChildItem $bundle -Filter ('*_' + $version + '_x64-setup.exe') | Select-Object -First 1
+$final = Join-Path $dist ('DriveCentral-' + $version + '-x64-setup.exe')
+Copy-Item $setup.FullName $final -Force
+$finalHash = (Get-FileHash $final -Algorithm SHA256).Hash.ToLower()
+($finalHash + '  DriveCentral-' + $version + '-x64-setup.exe') | Out-File -Encoding ascii (Join-Path $dist 'SHA256SUMS.txt')
+
 Write-Host "Instalador em: $bundle"
+Write-Host "Artefatos de release em: $dist"

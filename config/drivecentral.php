@@ -92,6 +92,9 @@ return [
         'max_results' => 200,
     ],
 
+    // Versão do produto (fonte única: arquivo VERSION na raiz do projeto).
+    'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
+
     'backups_path' => env('DC_BACKUPS_PATH', storage_path('app/private/backups')),
 
     // Segredos gerados na primeira execução (APP_KEY, senhas do MySQL).
