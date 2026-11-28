@@ -40,6 +40,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'version' => config('drivecentral.version'),
             'auth' => [
                 'user' => $user ? $user->only(['id', 'name', 'email', 'two_factor_confirmed_at']) : null,
             ],

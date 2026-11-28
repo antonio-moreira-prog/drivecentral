@@ -49,7 +49,7 @@ const mainNavItems: NavItem[] = [
             <p
                 class="px-2 text-[11px] leading-snug text-muted-foreground group-data-[collapsible=icon]:hidden"
             >
-                Executando localmente em 127.0.0.1
+                Drive Central v{{ $page.props.version }} · somente em 127.0.0.1
             </p>
             <NavUser />
         </SidebarFooter>

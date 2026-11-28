@@ -1,0 +1,35 @@
+# Changelog
+
+Todas as mudanças relevantes do Drive Central Desktop são registradas aqui.
+
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/). Enquanto a versão for `0.x`, pode haver mudanças incompatíveis entre versões menores.
+
+## [Não lançado]
+
+## [0.1.0] - 2026-11-28
+
+Primeira versão pública.
+
+### Adicionado
+
+- Aplicativo inicializador para Windows (Tauri 2) com **Iniciar**, **Abrir**, **Parar**, **Diagnóstico**, **Backup** e **Abrir pasta de dados**; abre o Docker Desktop automaticamente e detecta Docker ausente, porta ocupada e falta de disco.
+- Assistente de primeiro acesso que cria o administrador único (sem senha padrão e sem cadastro público); login e verificação em duas etapas opcional.
+- Conexão de contas Google pelo fluxo OAuth oficial do Rclone, com permissão mínima `drive.file` (o app só enxerga os arquivos que ele mesmo criou).
+- **Reconectar** conta com autorização revogada ou expirada, com verificação de identidade: se outra conta Google for autorizada, nada é alterado.
+- Painel com espaço total, usado e livre somado de até 10 contas.
+- Distribuição automática dos envios para a conta com mais espaço disponível, considerando envios em andamento e margem de segurança.
+- Gerenciador de arquivos: envio em partes com progresso e retomada, download, pastas virtuais, renomear, mover, lixeira e exclusão definitiva.
+- Backup local diário (banco + configuração), backup automático antes de atualizações, restauração e recuperação da senha do administrador.
+- Instalador NSIS por usuário (sem administrador) com as imagens Docker embutidas e checksum SHA-256.
+
+### Segurança
+
+- Serviços acessíveis apenas em `127.0.0.1`; MySQL e Redis sem portas publicadas e sem acesso à internet.
+- Proteção contra DNS rebinding (Host validado no Nginx e no Laravel).
+- `rclone.conf` criptografado; a senha é gerada pelo aplicativo e protegida pelo Windows (DPAPI).
+- Tokens do Google nunca passam pelo Laravel nem aparecem em logs ou diagnósticos.
+- Callback OAuth protegido por um encaminhador que só aceita o `state` da conexão em andamento.
+- Processos executados com argumentos separados, sem shell; nomes de arquivo nunca usados como caminho remoto.
+
+[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/antonio-moreira-prog/drivecentral/releases/tag/v0.1.0

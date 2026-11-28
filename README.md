@@ -5,6 +5,7 @@ Gerenciador pessoal de várias contas Google Drive, executado localmente no Wind
 - **Usuário final:** [`docs/drive-central-desktop-windows/GUIA-DO-USUARIO.md`](docs/drive-central-desktop-windows/GUIA-DO-USUARIO.md)
 - **Backup e restauração:** [`docs/drive-central-desktop-windows/BACKUP-E-RESTAURACAO.md`](docs/drive-central-desktop-windows/BACKUP-E-RESTAURACAO.md)
 - **Desenvolvimento, build do instalador e atualização:** [`docs/drive-central-desktop-windows/DESENVOLVIMENTO-E-RELEASE.md`](docs/drive-central-desktop-windows/DESENVOLVIMENTO-E-RELEASE.md)
+- **Notas de versão:** [`CHANGELOG.md`](CHANGELOG.md) · **Segurança:** [`SECURITY.md`](SECURITY.md)
 - **Especificação original:** [`docs/drive-central-desktop-windows/README.md`](docs/drive-central-desktop-windows/README.md)
 
 ## Estrutura
