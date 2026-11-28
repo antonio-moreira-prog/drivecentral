@@ -89,7 +89,8 @@ $setup = Get-ChildItem $bundle -Filter ('*_' + $version + '_x64-setup.exe') | Se
 $final = Join-Path $dist ('DriveCentral-' + $version + '-x64-setup.exe')
 Copy-Item $setup.FullName $final -Force
 $finalHash = (Get-FileHash $final -Algorithm SHA256).Hash.ToLower()
-($finalHash + '  DriveCentral-' + $version + '-x64-setup.exe') | Out-File -Encoding ascii (Join-Path $dist 'SHA256SUMS.txt')
+# Final de linha LF: compatível com `sha256sum -c` (Linux/macOS/Git Bash).
+[IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS.txt'), ($finalHash + '  DriveCentral-' + $version + '-x64-setup.exe' + "`n"))
 
 Write-Host "Instalador em: $bundle"
 Write-Host "Artefatos de release em: $dist"
