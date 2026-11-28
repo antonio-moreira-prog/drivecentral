@@ -57,6 +57,8 @@ if [ "$ROLE" = "app" ]; then
 
     php artisan drivecentral:backup --if-pending-migrations || echo "AVISO: backup pré-migração falhou." >&2
     php artisan migrate --force --no-interaction
+    # Organiza no Google Drive os arquivos com nome/pasta reais (só enfileira).
+    php artisan drivecentral:sync-remote-paths || echo "AVISO: não foi possível agendar a organização dos arquivos." >&2
     php artisan route:cache
     php artisan view:cache
 fi

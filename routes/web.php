@@ -35,6 +35,8 @@ Route::middleware('auth')->group(function () {
     Route::get('files/folder/{folder}', [FileController::class, 'index'])->name('files.folder');
     Route::get('files/statuses', [FileController::class, 'statuses'])->name('files.statuses');
     Route::get('files/{file}/download', [FileController::class, 'download'])->name('files.download');
+    Route::get('files/{file}/preview', [FileController::class, 'preview'])->name('files.preview');
+    Route::get('files/{file}/drive', [FileController::class, 'openInDrive'])->name('files.drive');
     Route::patch('files/{file}', [FileController::class, 'update'])->name('files.update');
     Route::post('files/{file}/trash', [FileController::class, 'trash'])->name('files.trash');
     Route::post('files/{file}/restore', [FileController::class, 'restore'])->name('files.restore');

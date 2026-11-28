@@ -443,6 +443,28 @@ function statusClass(file: DriveFile): string {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuItem
+                                        v-if="file.preview"
+                                        as-child
+                                    >
+                                        <a
+                                            :href="`/files/${file.id}/preview`"
+                                            target="_blank"
+                                            rel="noopener"
+                                            >Visualizar</a
+                                        >
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        v-if="file.in_drive"
+                                        as-child
+                                    >
+                                        <a
+                                            :href="`/files/${file.id}/drive`"
+                                            target="_blank"
+                                            rel="noopener"
+                                            >Abrir no Google Drive</a
+                                        >
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
                                         v-if="file.status === 'available'"
                                         as-child
                                     >

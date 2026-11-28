@@ -19,8 +19,8 @@ test('picks the account with the most available space', function () {
 
     expect($file->google_account_id)->toBe($large->id)
         ->and($file->status)->toBe(FileStatus::Uploading)
-        ->and($file->remote_path)->toStartWith('DriveCentral/files/')
-        ->and($file->remote_path)->not->toContain('a.bin');
+        // Nome real (legível no Google Drive), nunca o UUID.
+        ->and($file->remote_path)->toBe('DriveCentral/a.bin');
 });
 
 test('reservations of in-progress uploads are subtracted', function () {
