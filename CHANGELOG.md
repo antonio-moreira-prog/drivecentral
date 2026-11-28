@@ -6,6 +6,8 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.2.1] - 2026-11-28
+
 ### Corrigido
 
 - Backups (diário, manual e o automático antes de atualizações) falhavam na imagem Alpine: o cliente MariaDB não tinha o plugin de autenticação `caching_sha2_password` do MySQL 8.4. O build agora instala o plugin e confere a presença dele.
@@ -46,6 +48,7 @@ Primeira versão pública.
 - Callback OAuth protegido por um encaminhador que só aceita o `state` da conexão em andamento.
 - Processos executados com argumentos separados, sem shell; nomes de arquivo nunca usados como caminho remoto.
 
-[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/antonio-moreira-prog/drivecentral/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/antonio-moreira-prog/drivecentral/releases/tag/v0.1.0
