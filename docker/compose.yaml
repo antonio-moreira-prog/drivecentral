@@ -1,0 +1,195 @@
+# Drive Central Desktop - Docker Compose (Windows / Docker Desktop + WSL 2)
+#
+# Regras de segurança:
+#  - Somente o Nginx publica porta, e apenas em 127.0.0.1:8080.
+#  - O container "oauth" publica 127.0.0.1:53682 (callback OAuth do Rclone,
+#    validado por "state"); só existe tráfego durante uma conexão de conta.
+#  - MySQL e Redis ficam em rede interna, sem portas e sem acesso à internet.
+#  - Dados persistentes em DC_HOME (%LOCALAPPDATA%\DriveCentral).
+#  - O launcher só executa: up -d, stop, ps, logs (limitado) e version.
+
+name: drivecentral
+
+x-app: &app
+  image: drivecentral/app:${DC_VERSION:-0.1.0}
+  pull_policy: never
+  restart: unless-stopped
+  # Mini-init (tini) como PID 1: encaminha sinais e colhe processos filhos.
+  init: true
+  env_file:
+    - ./app.env
+  volumes:
+    - ${DC_HOME:?DC_HOME não definido}/data/app:/data/app
+    - ${DC_HOME}/data/rclone:/data/rclone
+    - ${DC_HOME}/data/secrets:/data/secrets:ro
+    - ${DC_HOME}/backups:/data/backups
+    - ${DC_HOME}/logs:/var/www/html/storage/logs
+  secrets:
+    - rclone_config_pass
+  networks:
+    - backend
+    - egress
+  depends_on: &app-deps
+    init:
+      condition: service_completed_successfully
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  init:
+    image: drivecentral/app:${DC_VERSION:-0.1.0}
+    pull_policy: never
+    restart: "no"
+    user: "0:0"
+    entrypoint: ["drivecentral-init"]
+    network_mode: none
+    volumes:
+      - ${DC_HOME:?DC_HOME não definido}/data/secrets:/data/secrets
+      - ${DC_HOME}/data/app:/data/app
+      - ${DC_HOME}/data/rclone:/data/rclone
+      - ${DC_HOME}/backups:/data/backups
+      - ${DC_HOME}/logs:/data/logs
+
+  mysql:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    # Só inicia se as senhas existirem e forem legíveis pelo usuário mysql:
+    # sem isso o entrypoint oficial criaria root com senha vazia.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        for f in /data/secrets/db_password /data/secrets/db_root_password; do
+          if ! gosu mysql test -s "$$f" -a -r "$$f"; then
+            echo "ERRO: senha do MySQL ausente ou ilegível ($$f). Abortando para não criar banco sem senha." >&2
+            exit 1
+          fi
+        done
+        exec docker-entrypoint.sh "$$@"
+      - mysql-entrypoint
+    environment:
+      MYSQL_DATABASE: drivecentral
+      MYSQL_USER: drivecentral
+      MYSQL_PASSWORD_FILE: /data/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /data/secrets/db_root_password
+    command:
+      - mysqld
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ${DC_HOME}/data/secrets:/data/secrets:ro
+    networks:
+      - backend
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  redis:
+    image: redis:8.6.8-alpine
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --save 60 1 --requirepass "$$(cat /data/secrets/redis_password)"
+    volumes:
+      - ${DC_HOME}/data/redis:/data
+      - ${DC_HOME}/data/secrets:/data/secrets:ro
+    networks:
+      - backend
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$(cat /data/secrets/redis_password)\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    <<: *app
+    environment:
+      DC_ROLE: app
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  worker:
+    <<: *app
+    environment:
+      DC_ROLE: worker
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=3", "--tries=3", "--timeout=21600"]
+    depends_on:
+      <<: *app-deps
+      app:
+        condition: service_healthy
+
+  oauth:
+    <<: *app
+    environment:
+      DC_ROLE: oauth
+      DC_OAUTH_FORWARD: "1"
+    command: ["php", "artisan", "queue:work", "redis", "--queue=oauth", "--sleep=1", "--tries=1", "--timeout=720"]
+    ports:
+      - "127.0.0.1:53682:53683"
+    depends_on:
+      <<: *app-deps
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    environment:
+      DC_ROLE: scheduler
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      <<: *app-deps
+      app:
+        condition: service_healthy
+
+  web:
+    image: drivecentral/web:${DC_VERSION:-0.1.0}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - backend
+      - frontend
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/ready || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+networks:
+  backend:
+    internal: true
+  egress: {}
+  frontend: {}
+
+volumes:
+  # Volume nomeado: MySQL em bind mount do Windows (NTFS via WSL) é lento e
+  # sujeito a erros de permissão/case. Backups automáticos ficam em DC_HOME.
+  mysql-data:
+    name: drivecentral-mysql
+
+secrets:
+  rclone_config_pass:
+    environment: DC_RCLONE_CONFIG_PASS

@@ -1,0 +1,6 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/resources/images/
+src-tauri/resources/compose.yaml
+src-tauri/resources/app.env

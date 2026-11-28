@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drive Central</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 3c6.6 0 12 2.2 12 5s-5.4 5-12 5S4 10.8 4 8s5.4-5 12-5Z" />
+          <path d="M4 12.6c2 2.1 6.6 3.4 12 3.4s10-1.3 12-3.4V16c0 2.8-5.4 5-12 5S4 18.8 4 16v-3.4Z" opacity=".75" />
+          <path d="M4 20.6c2 2.1 6.6 3.4 12 3.4s10-1.3 12-3.4V24c0 2.8-5.4 5-12 5S4 26.8 4 24v-3.4Z" opacity=".5" />
+        </svg>
+        <div>
+          <h1>Drive Central</h1>
+          <p class="muted">Suas contas Google Drive em um só lugar</p>
+        </div>
+      </header>
+
+      <section class="status" id="status-card" data-state="checking">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+          <p class="state" id="state-label">Verificando…</p>
+          <p class="muted small" id="state-message">Aguarde um instante.</p>
+        </div>
+      </section>
+
+      <p class="progress" id="progress" hidden></p>
+
+      <div class="error" id="error" role="alert" hidden>
+        <p id="error-text"></p>
+        <button type="button" class="link" id="btn-docker-download" hidden>Baixar o Docker Desktop (site oficial)</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" id="btn-start">Iniciar Drive Central</button>
+        <button type="button" id="btn-open" disabled>Abrir Drive Central</button>
+        <button type="button" id="btn-stop" disabled>Parar Drive Central</button>
+      </div>
+
+      <div class="secondary-actions">
+        <button type="button" class="ghost" id="btn-diagnostics">Diagnóstico</button>
+        <button type="button" class="ghost" id="btn-backup" disabled>Fazer backup</button>
+        <button type="button" class="ghost" id="btn-data">Abrir pasta de dados</button>
+      </div>
+
+      <details id="diag-panel" hidden>
+        <summary>Relatório de diagnóstico</summary>
+        <pre id="diag-output"></pre>
+      </details>
+
+      <footer class="muted small">
+        <span id="versions">Launcher —</span>
+        <span>Executa somente neste computador (127.0.0.1).</span>
+      </footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

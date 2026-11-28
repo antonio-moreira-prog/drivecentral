@@ -1,0 +1,75 @@
+# Gera o instalador Windows do Drive Central.
+#
+# Pré-requisitos (somente na máquina de build): Docker Desktop, Node 22,
+# Rust (rustup, toolchain MSVC) e Visual Studio Build Tools (C++).
+#
+# Uso (na raiz do repositório):
+#   powershell -ExecutionPolicy Bypass -File launcher\scripts\build-release.ps1
+# Assinatura Authenticode (opcional, recomendada para distribuir):
+#   $env:DC_SIGN_THUMBPRINT = '<impressão digital do certificado no repositório do Windows>'
+#   ou $env:DC_SIGN_COMMAND = 'comando de assinatura com %1 no lugar do arquivo'
+#     (ex.: Azure Trusted Signing / SignPath). Sem nenhum dos dois, o instalador
+#     sai sem assinatura e o SmartScreen mostra o aviso de editor desconhecido.
+# -SkipBuild: usa as imagens já construídas (não recompila).
+# -SkipImages: não embute as imagens (instalador só para teste nesta máquina).
+param([switch]$SkipBuild, [switch]$SkipImages)
+
+$ErrorActionPreference = 'Stop'
+$repo = Resolve-Path (Join-Path $PSScriptRoot '..\..')
+$launcher = Join-Path $repo 'launcher'
+$conf = Get-Content (Join-Path $launcher 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json
+$version = $conf.version
+
+Write-Host "== Drive Central $version =="
+
+if (-not $SkipBuild -and -not $SkipImages) {
+    Write-Host '1/4 Construindo imagens Docker...'
+    $env:DC_HOME = Join-Path $env:LOCALAPPDATA 'DriveCentral'
+    $env:DC_VERSION = $version
+    & docker compose -f (Join-Path $repo 'docker\compose.yaml') -f (Join-Path $repo 'docker\compose.build.yaml') build
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no build das imagens.' }
+}
+
+Write-Host '2/4 Preparando recursos (compose + imagens)...'
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'prepare-resources.ps1') @(if ($SkipImages) { '-SkipImages' })
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar recursos.' }
+
+Write-Host '3/4 Compilando launcher e instalador (Tauri/NSIS)...'
+Push-Location $launcher
+try {
+    & npm ci --no-audit --no-fund
+
+    $tauriArgs = @('tauri', 'build')
+    $sign = @{}
+    if ($env:DC_SIGN_THUMBPRINT) {
+        $sign = @{ certificateThumbprint = $env:DC_SIGN_THUMBPRINT; digestAlgorithm = 'sha256'; timestampUrl = ($env:DC_SIGN_TIMESTAMP_URL, 'http://timestamp.digicert.com' | Where-Object { $_ } | Select-Object -First 1) }
+    } elseif ($env:DC_SIGN_COMMAND) {
+        $sign = @{ signCommand = $env:DC_SIGN_COMMAND }
+    }
+    if ($sign.Count -gt 0) {
+        Write-Host '   Assinatura Authenticode habilitada.'
+        $override = Join-Path $env:TEMP 'drivecentral-sign.json'
+        # Sem BOM (o parser JSON do Tauri não aceita BOM).
+        [IO.File]::WriteAllText($override, (@{ bundle = @{ windows = $sign } } | ConvertTo-Json -Depth 5))
+        $tauriArgs += @('--config', $override)
+    } else {
+        Write-Warning 'Sem certificado (DC_SIGN_THUMBPRINT/DC_SIGN_COMMAND): instalador NÃO assinado.'
+    }
+
+    & npx @tauriArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no build do Tauri.' }
+} finally {
+    Pop-Location
+}
+
+Write-Host '4/4 Verificando assinatura e calculando SHA-256...'
+$bundle = Join-Path $launcher 'src-tauri\target\release\bundle\nsis'
+Get-ChildItem $bundle -Filter '*.exe' | ForEach-Object {
+    $sig = Get-AuthenticodeSignature $_.FullName
+    Write-Host "   Assinatura: $($sig.Status) $($sig.SignerCertificate.Subject)"
+    $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+    "$hash  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
+    Write-Host "$($_.Name)  $hash"
+}
+
+Write-Host "Instalador em: $bundle"

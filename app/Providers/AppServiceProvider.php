@@ -37,14 +37,8 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // Sem ->uncompromised(): ele consultaria um serviço externo (HIBP), e o
+        // Drive Central não envia dados para fora do computador.
+        Password::defaults(fn (): Password => Password::min(10)->letters()->numbers());
     }
 }

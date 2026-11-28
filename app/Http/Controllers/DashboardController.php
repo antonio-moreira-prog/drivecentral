@@ -2,37 +2,36 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TeamInvitation;
-use Illuminate\Http\Request;
+use App\Enums\FileStatus;
+use App\Http\Controllers\Drive\AccountController;
+use App\Models\GoogleAccount;
+use App\Models\StoredFile;
+use App\Services\Storage\QuotaService;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(QuotaService $quotas): Response
     {
-        $email = strtolower($request->user()->email);
-
-        $pendingInvitations = TeamInvitation::query()
-            ->with(['inviter', 'team'])
-            ->whereRaw('LOWER(email) = ?', [$email])
-            ->whereNull('accepted_at')
-            ->where(fn ($query) => $query
-                ->whereNull('expires_at')
-                ->orWhere('expires_at', '>=', now()))
-            ->latest()
-            ->get()
-            ->map(fn (TeamInvitation $invitation) => [
-                'code' => $invitation->code,
-                'inviterName' => $invitation->inviter->name,
-                'team' => [
-                    'name' => $invitation->team->name,
-                    'slug' => $invitation->team->slug,
-                ],
-            ]);
+        $accounts = GoogleAccount::query()->orderBy('id')->get();
 
         return Inertia::render('Dashboard', [
-            'pendingInvitations' => $pendingInvitations,
+            'summary' => [
+                ...$quotas->summary(),
+                'files' => StoredFile::query()->notTrashed()->where('status', FileStatus::Available)->count(),
+                'pending' => StoredFile::query()->whereIn('status', FileStatus::reserving())->count(),
+                'failed' => StoredFile::query()->where('status', FileStatus::Failed)->count(),
+            ],
+            'accounts' => $accounts->map(fn (GoogleAccount $a) => AccountController::present($a))->all(),
+            'recent' => StoredFile::query()
+                ->with('account')
+                ->notTrashed()
+                ->latest('id')
+                ->limit(8)
+                ->get()
+                ->map(fn (StoredFile $f) => $f->toPublicArray())
+                ->all(),
         ]);
     }
 }

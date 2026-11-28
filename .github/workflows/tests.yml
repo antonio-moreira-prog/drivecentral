@@ -36,3 +36,20 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  launcher:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare resources (sem imagens)
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File launcher/scripts/prepare-resources.ps1 -SkipImages
+
+      - name: Test launcher (DPAPI, sanitização, parser do Compose)
+        working-directory: launcher/src-tauri
+        run: cargo test --locked
