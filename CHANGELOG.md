@@ -6,6 +6,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+### Corrigido
+
+- Build de release: o instalador podia levar imagens de versões anteriores que sobravam no diretório de build.
+
 ## [0.2.1] - 2026-11-28
 
 ### Corrigido

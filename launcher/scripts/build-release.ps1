@@ -44,6 +44,13 @@ Write-Host '2/4 Preparando recursos (compose + imagens)...'
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar recursos.' }
 
 Write-Host '3/4 Compilando launcher e instalador (Tauri/NSIS)...'
+# O Tauri copia os recursos para target\release\resources; sem limpar, imagens
+# de versões anteriores entrariam no instalador.
+$targetRoot = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $launcher 'src-tauri\target' }
+$staleResources = Join-Path $targetRoot 'release\resources'
+if (Test-Path $staleResources) { Remove-Item -Recurse -Force $staleResources }
+Get-ChildItem (Join-Path $launcher 'src-tauri\resources\images') -Filter 'drivecentral-images-*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -notlike "drivecentral-images-$version.tar*" } | Remove-Item -Force
 Push-Location $launcher
 try {
     & npm ci --no-audit --no-fund
